@@ -6,8 +6,8 @@ import re
 
 import httpx
 
-from agent.secret_scope import get_secret
-from agent.web_search_provider import WebSearchProvider
+from hermes_sdk import Services
+from hermes_sdk.providers import WebSearchProvider
 
 _API_ROOT = "https://api.cloudflare.com/client/v4"
 _TOKEN_ENV = "CLOUDFLARE_WEB_SEARCH_API_TOKEN"
@@ -41,9 +41,12 @@ def _results(data, limit):
 
 
 class CloudflareWebSearchProvider(WebSearchProvider):
-    def __init__(self, ctx):
-        # Resolve settings on every call: one backend process can serve several profiles.
-        self._get_config = ctx.get_config
+    def __init__(self, services: Services):
+        # Belongs to one profile. Read on every call, so a changed token or setting applies at once.
+        self._services = services
+
+    def _token(self):
+        return (self._services.secrets.get(_TOKEN_ENV) or "").strip()
 
     @property
     def name(self):
@@ -61,7 +64,7 @@ class CloudflareWebSearchProvider(WebSearchProvider):
             ("provider", "ceramic"),
             ("byok_alias", ""),
         ):
-            value = self._get_config(key, default)
+            value = self._services.settings.get(key, default)
             if not isinstance(value, str):
                 raise ValueError(f"{key} must be a string in the plugin settings")
             values[key] = value.strip()
@@ -82,7 +85,7 @@ class CloudflareWebSearchProvider(WebSearchProvider):
         return values
 
     def is_available(self):
-        if not (get_secret(_TOKEN_ENV) or "").strip():
+        if not self._token():
             return False
         try:
             self._settings()
@@ -105,7 +108,7 @@ class CloudflareWebSearchProvider(WebSearchProvider):
         }
 
     def search(self, query, limit=5):
-        token = (get_secret(_TOKEN_ENV) or "").strip()
+        token = self._token()
         if not token:
             return _failure(
                 f"set {_TOKEN_ENV} through hermes tools or the plugin settings"

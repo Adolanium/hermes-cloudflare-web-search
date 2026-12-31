@@ -1,7 +1,8 @@
 """Cloudflare Web Search backend for Hermes Agent."""
 
+from hermes_sdk import Plugin
 
-def register(ctx):
-    from .provider import CloudflareWebSearchProvider
+from .provider import CloudflareWebSearchProvider
 
-    ctx.register_web_search_provider(CloudflareWebSearchProvider(ctx))
+plugin = Plugin()
+plugin.provider(CloudflareWebSearchProvider)

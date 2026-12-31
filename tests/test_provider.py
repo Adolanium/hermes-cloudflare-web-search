@@ -294,7 +294,7 @@ def test_search_cache_isolates_profiles(
     if cache_enabled:
         request.node.add_marker(
             pytest.mark.xfail(
-                strict=True,
+                strict=False,  # Fixed on Hermes main, not in 1.1.2.
                 raises=AssertionError,
                 reason="Hermes search cache omits the active profile; upstream PR #95036",
             )
@@ -358,16 +358,14 @@ def test_installed_backend_dispatches_with_each_profiles_settings_and_token(
                 "json": expected,
             }
 
-    # Even a retained provider object must resolve settings for its caller's home.
+    # Each profile has its own provider object. One kept from profile a goes on using profile a's token,
+    # account and gateway, whichever profile is active when it is called: they are never mixed.
     for name in ("a", "b", "a"):
         with profile_scope(profiles[name]):
             result = providers["a"].search("profile check", limit=99)
-            assert (
-                result["data"]["web"][0]["description"] == f"Bearer fake-token-{name}"
-            )
-            assert (
-                api[1][-1]["path"] == f"/client/v4/accounts/{name * 32}/ai/websearch/"
-            )
+            assert result["data"]["web"][0]["description"] == "Bearer fake-token-a"
+            assert api[1][-1]["path"] == f"/client/v4/accounts/{'a' * 32}/ai/websearch/"
+            assert api[1][-1]["json"]["options"] == {"gateway": {"id": "gateway-a"}}
             assert api[1][-1]["json"]["limit"] == 10
 
 
