@@ -39,7 +39,7 @@ Use Ceramic, Exa, or Linkup through [Cloudflare Web Search API](https://develope
 
 5. Run `hermes tools` and select **Cloudflare Web Search** under **Web Search & Extract**, or set `web.search_backend` as above. Start a new conversation after installation.
 
-The install command works on Windows, macOS, and Linux. The plugin searches only. Keep your existing `web.extract_backend` for page extraction. Cloudflare requires AI Gateway credits or a provider key stored in AI Gateway. An empty `byok_alias` lets Cloudflare use its default stored key, then gateway credits. A named alias must already exist.
+The plugin needs Hermes 1.1.0 or later. The install command works on Windows, macOS, and Linux. The plugin searches only. Keep your existing `web.extract_backend` for page extraction. Cloudflare requires AI Gateway credits or a provider key stored in AI Gateway. An empty `byok_alias` lets Cloudflare use its default stored key, then gateway credits. A named alias must already exist.
 
 See [Cloudflare's setup guide](https://developers.cloudflare.com/web-search/how-to-use/) for account, gateway, and token setup.
 
@@ -84,18 +84,18 @@ This sends a live query and may consume Cloudflare credits or provider quota.
 From a Hermes source checkout with its test environment prepared, run:
 
 ```sh
-scripts/run_tests.sh /path/to/hermes-cloudflare-web-search/tests/test_provider.py -- -c /path/to/hermes-cloudflare-web-search/pytest.ini
-hermes plugins validate /path/to/hermes-cloudflare-web-search --install-deps
+scripts/run_tests.sh /path/to/hermes-cloudflare-web-search/tests/test_provider.py -- -c /path/to/hermes-cloudflare-web-search/tests/pytest.ini
+hermes plugins validate /path/to/hermes-cloudflare-web-search --install-deps --require-sdk
 ```
 
 The tests install the plugin into temporary profile directories, load it through Hermes discovery, and exercise `web_search` against a local HTTP server. They require no Cloudflare credentials. Adapter and profile-isolation checks use the documented cache-disabled configuration.
 
-Additional regressions exercise the default cache, the real settings writer, and profile switching. The four routing cases and one profile case are strict expected failures while the upstream cache limitation remains. Their cache-disabled controls must pass. An unexpected pass fails the suite so the limitation and expected-failure markers can be reassessed after an upstream fix.
+Additional regressions exercise the default cache, the real settings writer, and profile switching. The four routing cases are strict expected failures while the upstream cache limitation remains, so an unexpected pass fails the suite and the limitation can be reassessed. The profile case is an expected failure on Hermes 1.1.2 and passes on Hermes main, where that part is fixed, so either result is accepted. The cache-disabled controls must pass.
 
-To reproduce the five upstream failures as ordinary test failures, run:
+To reproduce the upstream failures as ordinary test failures (five on Hermes 1.1.2, four on main), run:
 
 ```sh
-scripts/run_tests.sh /path/to/hermes-cloudflare-web-search/tests/test_provider.py -- --runxfail -k cache -c /path/to/hermes-cloudflare-web-search/pytest.ini
+scripts/run_tests.sh /path/to/hermes-cloudflare-web-search/tests/test_provider.py -- --runxfail -k cache -c /path/to/hermes-cloudflare-web-search/tests/pytest.ini
 ```
 
 A live authenticated Cloudflare search remains a separate check. Passing the local suite does not establish live API access or correctness with the default cache enabled.

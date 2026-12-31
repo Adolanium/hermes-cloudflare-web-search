@@ -1,9 +1,10 @@
 name: cloudflare-web-search
-version: 1.0.1
+version: 1.0.2
 description: "Search the web through Cloudflare AI Gateway with Ceramic, Exa, or Linkup."
 author: Adolanium
 license: MIT
 kind: backend
+requires_hermes: ">=1.1.0"
 provides_web_providers:
   - cloudflare-web-search
 provides_tools: []
